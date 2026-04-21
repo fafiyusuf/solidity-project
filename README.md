@@ -1,57 +1,91 @@
-# Sample Hardhat 3 Beta Project (`mocha` and `ethers`)
+# Escrow Factory (Hardhat 3 + Ethers)
 
-This project showcases a Hardhat 3 Beta project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+A minimal escrow system on Sepolia. A factory contract creates escrow instances with user-provided seller and arbitrator addresses. A vanilla JS UI lets a buyer deploy new escrows via MetaMask.
 
-To learn more about the Hardhat 3 Beta, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3 Beta](https://hardhat.org/hardhat3-beta-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+## What this solves
 
-## Project Overview
+This escrow flow reduces trust between buyer and seller:
+- Buyer deposits funds into an escrow contract.
+- Buyer releases funds to the seller when satisfied.
+- Arbitrator can refund the buyer if there is a dispute.
 
-This example project includes:
+Each escrow instance is fixed to its buyer, seller, and arbitrator at creation time.
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+## Contracts
 
-## Usage
+- `Escrow.sol`
+  - `deposit()` only buyer can fund once
+  - `releaseFunds()` only buyer can release once
+  - `refund()` only arbitrator can refund
 
-### Running Tests
+- `EscrowFactory.sol`
+  - `createEscrow(seller, arbitrator)` deploys a new escrow
+  - `EscrowCreated` event emits the new escrow address
 
-To run all the tests in the project, execute the following command:
+## Deployed addresses (Sepolia)
 
-```shell
+- EscrowFactory: `0xf1714f19f89F869D2f1e683e5a36EF433880E62B`
+- Deployer: `0x19B93E16e286e1616335474DCed998c12b07ca78`
+
+## Project layout
+
+- `contracts/` Solidity contracts
+- `test/` Hardhat tests (mocha + ethers)
+- `scripts/deploy.ts` Deploys the factory
+- `ui/` Minimal vanilla JS frontend
+
+## Requirements
+
+- Node.js 22 LTS
+- npm
+- MetaMask (Sepolia network)
+
+## Setup
+
+```bash
+npm install
+```
+
+Create a `.env` file:
+
+```dotenv
+SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
+PRIVATE_KEY=0xYOUR_TESTNET_PRIVATE_KEY
+```
+
+Use a testnet-only wallet. Do not reuse mainnet keys.
+
+## Run tests
+
+```bash
 npx hardhat test
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+## Deploy factory (Sepolia)
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+```bash
+npx hardhat run --network sepolia scripts/deploy.ts
 ```
 
-### Make a deployment to Sepolia
+The script prints the factory address and deployer address.
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
+## Use the UI
 
-To run the deployment to a local chain:
+1. Open `ui/index.html` in a browser.
+2. Connect MetaMask on Sepolia.
+3. Enter seller and arbitrator addresses.
+4. Click "Create escrow" and confirm the transaction.
 
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
-```
+The UI uses the deployed factory address by default and will display the new escrow address after confirmation.
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+## Etherscan
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
+To verify creation:
+- Open the factory address on Sepolia Etherscan.
+- Check the latest `EscrowCreated` event for the new escrow address.
 
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
+## Notes for judges
 
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-```
-
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+- Factory is deployed once per network and reused for all escrows.
+- Each escrow instance is its own contract with isolated state.
+- All interactions are on Sepolia testnet with test ETH.
