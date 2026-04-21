@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Escrow Factory</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="badge">Sepolia testnet</div>
+        <h1>Escrow Factory</h1>
+        <p>
+          Create a new escrow contract by providing a seller and arbitrator
+          address. You will sign the transaction with your wallet.
+        </p>
+      </header>
+
+      <section class="card">
+        <div class="row">
+          <div>
+            <div class="label">Factory address</div>
+            <div class="mono" id="factoryAddress">0xf1714f19f89F869D2f1e683e5a36EF433880E62B</div>
+          </div>
+          <button id="connectBtn" class="btn primary">Connect wallet</button>
+        </div>
+        <div class="status" id="walletStatus">Wallet: not connected</div>
+      </section>
+
+      <section class="card">
+        <h2>Create escrow</h2>
+        <div class="grid">
+          <div>
+            <label class="label" for="sellerAddress">Seller address</label>
+            <input
+              id="sellerAddress"
+              class="input"
+              placeholder="0x..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div>
+            <label class="label" for="arbitratorAddress">Arbitrator address</label>
+            <input
+              id="arbitratorAddress"
+              class="input"
+              placeholder="0x..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <div class="actions">
+          <button id="createBtn" class="btn accent">Create escrow</button>
+        </div>
+        <div class="status" id="txStatus">Transaction: idle</div>
+        <div class="result" id="resultBox"></div>
+      </section>
+
+      <section class="card">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>Connect your wallet on Sepolia.</li>
+          <li>Enter seller and arbitrator addresses.</li>
+          <li>Submit and sign to create a new escrow.</li>
+        </ol>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.16.0/dist/ethers.umd.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
