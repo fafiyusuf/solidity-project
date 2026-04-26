@@ -10,15 +10,17 @@ contract EscrowFactory {
         address indexed escrow,
         address indexed buyer,
         address indexed seller,
-        address arbitrator
+        address arbitrator,
+        string itemName,
+        string orderId
     );
 
-    function createEscrow(address seller, address arbitrator) external returns (address) {
-        Escrow escrow = new Escrow(seller, arbitrator);
+    function createEscrow(address seller, address arbitrator, string memory itemName, string memory orderId) external returns (address) {
+        Escrow escrow = new Escrow(seller, arbitrator, itemName, orderId);
         address escrowAddress = address(escrow);
 
         _escrows.push(escrowAddress);
-        emit EscrowCreated(escrowAddress, msg.sender, seller, arbitrator);
+        emit EscrowCreated(escrowAddress, msg.sender, seller, arbitrator, itemName, orderId);
 
         return escrowAddress;
     }

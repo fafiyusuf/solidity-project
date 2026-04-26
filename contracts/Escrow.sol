@@ -10,10 +10,19 @@ contract Escrow {
     bool public isFunded;
     bool public isReleased;
 
-    constructor(address _seller, address _arbitrator) {
+    string public itemName;
+    string public orderId;
+    
+    enum ShippingStatus { NotShipped, Shipped, Delivered }
+    ShippingStatus public shippingStatus;
+
+    constructor(address _seller, address _arbitrator, string memory _itemName, string memory _orderId) {
         buyer = msg.sender;
         seller = _seller;
         arbitrator = _arbitrator;
+        itemName = _itemName;
+        orderId = _orderId;
+        shippingStatus = ShippingStatus.NotShipped;
     }
 
     function deposit() external payable {
@@ -39,5 +48,31 @@ contract Escrow {
         require(!isReleased, "Already released");
 
         payable(buyer).transfer(amount);
+    }
+
+    function markAsShipped() external {
+        require(msg.sender == seller, "Only seller can mark as shipped");
+        require(shippingStatus == ShippingStatus.NotShipped, "Already shipped or delivered");
+        shippingStatus = ShippingStatus.Shipped;
+    }
+
+    function markAsDelivered() external {
+        require(msg.sender == buyer, "Only buyer can mark as delivered");
+        require(shippingStatus == ShippingStatus.Shipped, "Must be shipped first");
+        shippingStatus = ShippingStatus.Delivered;
+    }
+
+    function getEscrowDetails() external view returns (
+        address _buyer,
+        address _seller,
+        address _arbitrator,
+        uint _amount,
+        bool _isFunded,
+        bool _isReleased,
+        string memory _itemName,
+        string memory _orderId,
+        ShippingStatus _shippingStatus
+    ) {
+        return (buyer, seller, arbitrator, amount, isFunded, isReleased, itemName, orderId, shippingStatus);
     }
 }

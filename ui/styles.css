@@ -183,6 +183,98 @@ body {
   line-height: 1.7;
 }
 
+.escrows-list {
+  display: grid;
+  gap: 16px;
+}
+
+.escrow-item {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.escrow-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.escrow-item-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.escrow-item-order {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.escrow-item-details {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.escrow-detail {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.escrow-detail-value {
+  color: var(--text);
+}
+
+.escrow-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.escrow-status.not-funded {
+  background: rgba(255, 100, 100, 0.15);
+  color: #ff6464;
+  border: 1px solid rgba(255, 100, 100, 0.3);
+}
+
+.escrow-status.funded {
+  background: rgba(248, 181, 0, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(248, 181, 0, 0.3);
+}
+
+.escrow-status.shipped {
+  background: rgba(45, 212, 191, 0.15);
+  color: var(--accent-2);
+  border: 1px solid rgba(45, 212, 191, 0.3);
+}
+
+.escrow-status.delivered {
+  background: rgba(100, 255, 150, 0.15);
+  color: #64ff96;
+  border: 1px solid rgba(100, 255, 150, 0.3);
+}
+
+.escrow-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.escrow-actions .btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 720px) {
   .row {
     grid-template-columns: 1fr;

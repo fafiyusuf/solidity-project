@@ -10,10 +10,10 @@
     <main class="page">
       <header class="hero">
         <div class="badge">Sepolia testnet</div>
-        <h1>Escrow Factory</h1>
+        <h1>Marketplace Escrow</h1>
         <p>
-          Create a new escrow contract by providing a seller and arbitrator
-          address. You will sign the transaction with your wallet.
+          Create a secure escrow for marketplace orders. Buyer funds escrow, seller ships item, 
+          buyer confirms delivery to release payment. Disputes handled by arbitrator.
         </p>
       </header>
 
@@ -21,7 +21,7 @@
         <div class="row">
           <div>
             <div class="label">Factory address</div>
-            <div class="mono" id="factoryAddress">0xf1714f19f89F869D2f1e683e5a36EF433880E62B</div>
+            <div class="mono" id="factoryAddress">0xcD9af7497E77Df91CD09c0D583E83d7E5Fed05bd</div>
           </div>
           <button id="connectBtn" class="btn primary">Connect wallet</button>
         </div>
@@ -29,8 +29,26 @@
       </section>
 
       <section class="card">
-        <h2>Create escrow</h2>
+        <h2>Create order escrow</h2>
         <div class="grid">
+          <div>
+            <label class="label" for="itemName">Item name</label>
+            <input
+              id="itemName"
+              class="input"
+              placeholder="e.g., MacBook Pro 14\""
+              autocomplete="off"
+            />
+          </div>
+          <div>
+            <label class="label" for="orderId">Order ID</label>
+            <input
+              id="orderId"
+              class="input"
+              placeholder="e.g., ORD-2024-001"
+              autocomplete="off"
+            />
+          </div>
           <div>
             <label class="label" for="sellerAddress">Seller address</label>
             <input
@@ -60,11 +78,21 @@
       </section>
 
       <section class="card">
+        <h2>Your escrows</h2>
+        <button id="loadEscrowsBtn" class="btn primary" style="margin-bottom: 16px;">Load escrows</button>
+        <div id="escrowsList" class="escrows-list"></div>
+        <div class="status" id="escrowsStatus">Click to load escrows</div>
+      </section>
+
+      <section class="card">
         <h2>How it works</h2>
         <ol class="steps">
           <li>Connect your wallet on Sepolia.</li>
-          <li>Enter seller and arbitrator addresses.</li>
-          <li>Submit and sign to create a new escrow.</li>
+          <li>Enter item details, seller and arbitrator addresses.</li>
+          <li>Create escrow and fund it with the payment amount.</li>
+          <li>Seller marks item as shipped when dispatched.</li>
+          <li>Buyer confirms delivery to release payment to seller.</li>
+          <li>Arbitrator can refund buyer in case of disputes.</li>
         </ol>
       </section>
     </main>
