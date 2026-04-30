@@ -15,9 +15,18 @@ contract Escrow {
     
     enum ShippingStatus { NotShipped, Shipped, Delivered }
     ShippingStatus public shippingStatus;
+    
+    uint public shippedAt;
+    uint public deliveryTimeout = 30 days;
 
-    constructor(address _seller, address _arbitrator, string memory _itemName, string memory _orderId) {
-        buyer = msg.sender;
+    constructor(
+        address _buyer,
+        address _seller,
+        address _arbitrator,
+        string memory _itemName,
+        string memory _orderId
+    ) {
+        buyer = _buyer;
         seller = _seller;
         arbitrator = _arbitrator;
         itemName = _itemName;
@@ -46,20 +55,35 @@ contract Escrow {
         require(msg.sender == arbitrator, "Only arbitrator");
         require(isFunded, "Not funded");
         require(!isReleased, "Already released");
-
-        payable(buyer).transfer(amount);
+        require(shippingStatus != ShippingStatus.Delivered, "Cannot refund after delivery");
+        
+        // Arbitrator can refund if timeout exceeded (buyer never confirmed delivery)
+        if (shippingStatus == ShippingStatus.Shipped && block.timestamp > shippedAt + deliveryTimeout) {
+            payable(buyer).transfer(amount);
+        } else {
+            // Otherwise, only refund before delivery timeout
+            require(shippingStatus == ShippingStatus.NotShipped || block.timestamp <= shippedAt + deliveryTimeout, "Timeout not exceeded");
+            payable(buyer).transfer(amount);
+        }
     }
 
     function markAsShipped() external {
         require(msg.sender == seller, "Only seller can mark as shipped");
         require(shippingStatus == ShippingStatus.NotShipped, "Already shipped or delivered");
         shippingStatus = ShippingStatus.Shipped;
+        shippedAt = block.timestamp;
     }
 
     function markAsDelivered() external {
         require(msg.sender == buyer, "Only buyer can mark as delivered");
         require(shippingStatus == ShippingStatus.Shipped, "Must be shipped first");
         shippingStatus = ShippingStatus.Delivered;
+        
+        // Auto-release funds when buyer confirms delivery
+        if (isFunded && !isReleased) {
+            isReleased = true;
+            payable(seller).transfer(amount);
+        }
     }
 
     function getEscrowDetails() external view returns (
@@ -71,8 +95,10 @@ contract Escrow {
         bool _isReleased,
         string memory _itemName,
         string memory _orderId,
-        ShippingStatus _shippingStatus
+        ShippingStatus _shippingStatus,
+        uint _shippedAt,
+        uint _deliveryTimeout
     ) {
-        return (buyer, seller, arbitrator, amount, isFunded, isReleased, itemName, orderId, shippingStatus);
+        return (buyer, seller, arbitrator, amount, isFunded, isReleased, itemName, orderId, shippingStatus, shippedAt, deliveryTimeout);
     }
 }

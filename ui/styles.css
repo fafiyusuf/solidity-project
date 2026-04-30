@@ -105,6 +105,16 @@ body {
   font-size: 0.95rem;
 }
 
+.input-with-button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.input-with-button .input {
+  flex: 1;
+}
+
 .input:focus {
   outline: 2px solid rgba(248, 181, 0, 0.4);
   border-color: rgba(248, 181, 0, 0.7);
@@ -149,6 +159,12 @@ body {
   background: rgba(248, 181, 0, 0.2);
   color: var(--accent);
   border-color: rgba(248, 181, 0, 0.5);
+}
+
+.btn.ghost {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .btn:hover {
@@ -263,6 +279,12 @@ body {
   border: 1px solid rgba(100, 255, 150, 0.3);
 }
 
+.escrow-status.released {
+  background: rgba(45, 212, 191, 0.2);
+  color: var(--accent-2);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+
 .escrow-actions {
   display: flex;
   gap: 8px;
@@ -275,9 +297,62 @@ body {
   font-size: 0.85rem;
 }
 
+.role-panel {
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.role-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.role-status {
+  color: var(--text);
+}
+
+.role-panel-body {
+  display: grid;
+  gap: 6px;
+}
+
+.role-row {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.role-label {
+  color: var(--muted);
+}
+
+.role-address {
+  word-break: break-all;
+}
+
+.role-panel-footer {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 @media (max-width: 720px) {
   .row {
     grid-template-columns: 1fr;
+  }
+
+  .input-with-button {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .actions {

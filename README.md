@@ -1,30 +1,38 @@
-# Escrow Factory (Hardhat 3 + Ethers)
+# Marketplace Escrow (Hardhat 3 + Ethers)
 
-A minimal escrow system on Sepolia. A factory contract creates escrow instances with user-provided seller and arbitrator addresses. A vanilla JS UI lets a buyer deploy new escrows via MetaMask.
+A marketplace escrow system on Sepolia. A factory contract creates escrow instances for marketplace orders with item metadata, shipping tracking, and role-based actions. A vanilla JS UI lets buyers, sellers, and arbitrators manage escrows via MetaMask.
 
 ## What this solves
 
-This escrow flow reduces trust between buyer and seller:
-- Buyer deposits funds into an escrow contract.
-- Buyer releases funds to the seller when satisfied.
+This marketplace escrow flow reduces trust between buyer and seller for physical goods:
+- Buyer creates escrow with item details (name, order ID).
+- Buyer deposits funds into the escrow contract.
+- Seller marks item as shipped when dispatched.
+- Buyer confirms delivery and releases payment to seller.
 - Arbitrator can refund the buyer if there is a dispute.
 
-Each escrow instance is fixed to its buyer, seller, and arbitrator at creation time.
+Each escrow instance tracks shipping status (NotShipped → Shipped → Delivered) and is fixed to its buyer, seller, and arbitrator at creation time.
 
 ## Contracts
 
 - `Escrow.sol`
+  - Stores item metadata (`itemName`, `orderId`)
+  - Tracks shipping status (NotShipped, Shipped, Delivered)
   - `deposit()` only buyer can fund once
   - `releaseFunds()` only buyer can release once
   - `refund()` only arbitrator can refund
+  - `markAsShipped()` only seller can mark as shipped
+  - `markAsDelivered()` only buyer can confirm delivery
+  - `getEscrowDetails()` returns all escrow data
 
 - `EscrowFactory.sol`
-  - `createEscrow(seller, arbitrator)` deploys a new escrow
-  - `EscrowCreated` event emits the new escrow address
+  - `createEscrow(seller, arbitrator, itemName, orderId)` deploys a new escrow
+  - `getEscrows()` returns all escrow addresses
+  - `EscrowCreated` event emits escrow address and metadata
 
 ## Deployed addresses (Sepolia)
 
-- EscrowFactory: `0xf1714f19f89F869D2f1e683e5a36EF433880E62B`
+- EscrowFactory: `0xcD9af7497E77Df91CD09c0D583E83d7E5Fed05bd`
 - Deployer: `0x19B93E16e286e1616335474DCed998c12b07ca78`
 
 ## Project layout
@@ -73,10 +81,15 @@ The script prints the factory address and deployer address.
 
 1. Open `ui/index.html` in a browser.
 2. Connect MetaMask on Sepolia.
-3. Enter seller and arbitrator addresses.
+3. Enter item details (name, order ID), seller address, and arbitrator address.
 4. Click "Create escrow" and confirm the transaction.
+5. Click "Load escrows" to view all escrows and their status.
+6. Perform role-based actions:
+   - **Buyer**: Fund escrow, confirm delivery, release payment
+   - **Seller**: Mark item as shipped
+   - **Arbitrator**: Refund buyer in case of disputes
 
-The UI uses the deployed factory address by default and will display the new escrow address after confirmation.
+The UI uses the deployed factory address by default and displays escrow details with color-coded status badges (Not Funded, Funded, Shipped, Delivered).
 
 ## Etherscan
 

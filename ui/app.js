@@ -1,6 +1,6 @@
 const factoryAbi = [
   "event EscrowCreated(address indexed escrow, address indexed buyer, address indexed seller, address arbitrator, string itemName, string orderId)",
-  "function createEscrow(address seller, address arbitrator, string itemName, string orderId) external returns (address)",
+  "function createEscrow(address buyer, address seller, address arbitrator, string itemName, string orderId) external returns (address)",
   "function getEscrows() external view returns (address[])",
 ];
 
@@ -14,15 +14,17 @@ const escrowAbi = [
   "function itemName() external view returns (string)",
   "function orderId() external view returns (string)",
   "function shippingStatus() external view returns (uint8)",
+  "function shippedAt() external view returns (uint)",
+  "function deliveryTimeout() external view returns (uint)",
   "function deposit() external payable",
   "function releaseFunds() external",
   "function refund() external",
   "function markAsShipped() external",
   "function markAsDelivered() external",
-  "function getEscrowDetails() external view returns (address, address, address, uint, bool, bool, string, string, uint8)",
+  "function getEscrowDetails() external view returns (address, address, address, uint, bool, bool, string, string, uint8, uint, uint)",
 ];
 
-const FACTORY_ADDRESS = "0xcD9af7497E77Df91CD09c0D583E83d7E5Fed05bd";
+const FACTORY_ADDRESS = "0x4b408F0fc9d2846e59244697036311Ad2ac475ba";
 
 const state = {
   provider: null,
@@ -33,6 +35,8 @@ const state = {
 const factoryDisplay = document.getElementById("factoryAddress");
 const itemNameInput = document.getElementById("itemName");
 const orderIdInput = document.getElementById("orderId");
+const regenOrderIdBtn = document.getElementById("regenOrderIdBtn");
+const buyerInput = document.getElementById("buyerAddress");
 const sellerInput = document.getElementById("sellerAddress");
 const arbitratorInput = document.getElementById("arbitratorAddress");
 const connectBtn = document.getElementById("connectBtn");
@@ -66,6 +70,33 @@ function isAddress(value) {
   }
 }
 
+function generateOrderId() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  let token = "";
+  if (window.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(2);
+    window.crypto.getRandomValues(bytes);
+    token = Array.from(bytes)
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  } else {
+    token = Math.random().toString(16).slice(2, 6).toUpperCase();
+  }
+
+  return `ORD-${year}${month}${day}-${token}`;
+}
+
+function setOrderId() {
+  if (orderIdInput) {
+    orderIdInput.value = generateOrderId();
+  }
+}
+
 async function connectWallet() {
   if (!window.ethereum) {
     setStatus(walletStatus, "Wallet: MetaMask not detected");
@@ -87,6 +118,25 @@ async function connectWallet() {
   }
 }
 
+function handleAccountsChanged(accounts) {
+  if (!accounts || accounts.length === 0) {
+    state.account = null;
+    state.signer = null;
+    setStatus(walletStatus, "Wallet: not connected");
+    return;
+  }
+
+  state.account = accounts[0];
+  if (state.provider) {
+    state.provider.getSigner().then((signer) => {
+      state.signer = signer;
+    });
+  }
+
+  setStatus(walletStatus, `Wallet: ${state.account}`);
+  loadEscrows();
+}
+
 async function createEscrow() {
   clearResult();
 
@@ -98,6 +148,7 @@ async function createEscrow() {
   const factoryAddress = FACTORY_ADDRESS;
   const itemName = itemNameInput.value.trim();
   const orderId = orderIdInput.value.trim();
+  const buyer = buyerInput.value.trim();
   const seller = sellerInput.value.trim();
   const arbitrator = arbitratorInput.value.trim();
 
@@ -106,8 +157,8 @@ async function createEscrow() {
     return;
   }
 
-  if (!isAddress(seller) || !isAddress(arbitrator)) {
-    setStatus(txStatus, "Transaction: invalid seller or arbitrator address");
+  if (!isAddress(buyer) || !isAddress(seller) || !isAddress(arbitrator)) {
+    setStatus(txStatus, "Transaction: invalid buyer, seller or arbitrator address");
     return;
   }
 
@@ -115,7 +166,7 @@ async function createEscrow() {
     setStatus(txStatus, "Transaction: sending...");
 
     const factory = new ethers.Contract(factoryAddress, factoryAbi, state.signer);
-    const tx = await factory.createEscrow(seller, arbitrator, itemName, orderId);
+    const tx = await factory.createEscrow(buyer, seller, arbitrator, itemName, orderId);
 
     showResult(`Transaction sent: ${tx.hash}`);
 
@@ -136,6 +187,7 @@ async function createEscrow() {
       const escrowAddress = event.args.escrow;
       showResult(`Escrow created: ${escrowAddress}`);
       setStatus(txStatus, "Transaction: confirmed");
+      setOrderId();
     } else {
       setStatus(txStatus, "Transaction: confirmed (event not found)");
     }
@@ -160,9 +212,19 @@ connectBtn.addEventListener("click", connectWallet);
 createBtn.addEventListener("click", createEscrow);
 loadEscrowsBtn.addEventListener("click", loadEscrows);
 
+if (window.ethereum) {
+  window.ethereum.on("accountsChanged", handleAccountsChanged);
+}
+
+if (regenOrderIdBtn) {
+  regenOrderIdBtn.addEventListener("click", setOrderId);
+}
+
 if (factoryDisplay) {
   factoryDisplay.textContent = FACTORY_ADDRESS;
 }
+
+setOrderId();
 
 async function loadEscrows() {
   if (!state.provider) {
@@ -186,7 +248,8 @@ async function loadEscrows() {
       const escrow = new ethers.Contract(escrowAddress, escrowAbi, state.provider);
       const details = await escrow.getEscrowDetails();
       
-      const [buyer, seller, arbitrator, amount, isFunded, isReleased, itemName, orderId, shippingStatus] = details;
+      const [buyer, seller, arbitrator, amount, isFunded, isReleased, itemName, orderId, shippingStatus, shippedAt, deliveryTimeout] = details;
+      const normalizedStatus = Number(shippingStatus);
       
       const escrowItem = createEscrowItem(
         escrowAddress,
@@ -198,7 +261,7 @@ async function loadEscrows() {
         amount,
         isFunded,
         isReleased,
-        shippingStatus
+        normalizedStatus
       );
       
       escrowsList.appendChild(escrowItem);
@@ -219,17 +282,30 @@ function createEscrowItem(address, itemName, orderId, buyer, seller, arbitrator,
     0: "Not Funded",
     1: "Funded",
     2: "Shipped",
-    3: "Delivered"
+    3: "Delivered",
+    4: "Released"
   };
 
   const statusClasses = {
     0: "not-funded",
     1: "funded",
     2: "shipped",
-    3: "delivered"
+    3: "delivered",
+    4: "released"
   };
 
-  const statusValue = isReleased ? 3 : (isFunded ? (shippingStatus === 2 ? 2 : 1) : 0);
+  let statusValue = 1;
+  if (!isFunded) {
+    statusValue = 0;
+  } else if (shippingStatus === 1) {
+    statusValue = 2;
+  } else if (shippingStatus === 2) {
+    statusValue = 3;
+  }
+
+  if (isReleased) {
+    statusValue = 4;
+  }
 
   div.innerHTML = `
     <div class="escrow-item-header">
@@ -253,12 +329,54 @@ function createEscrowItem(address, itemName, orderId, buyer, seller, arbitrator,
         <span class="escrow-detail-value mono">${shortenAddress(seller)}</span>
       </div>
     </div>
+    ${renderRolePanel(buyer, seller, arbitrator)}
     <div class="escrow-actions">
       ${generateActionButtons(address, isFunded, isReleased, shippingStatus, buyer, seller, arbitrator)}
     </div>
   `;
 
   return div;
+}
+
+function renderRolePanel(buyer, seller, arbitrator) {
+  const account = state.account ? state.account.toLowerCase() : "";
+  const buyerLower = buyer.toLowerCase();
+  const sellerLower = seller.toLowerCase();
+  const arbitratorLower = arbitrator.toLowerCase();
+
+  let connectedRole = "Not connected";
+  if (account) {
+    if (account === buyerLower) connectedRole = "Buyer";
+    else if (account === sellerLower) connectedRole = "Seller";
+    else if (account === arbitratorLower) connectedRole = "Arbitrator";
+    else connectedRole = "Other account";
+  }
+
+  return `
+    <div class="role-panel">
+      <div class="role-panel-header">
+        <span>Switch role</span>
+        <span class="role-status">Connected: ${connectedRole}</span>
+      </div>
+      <div class="role-panel-body">
+        <div class="role-row">
+          <span class="role-label">Buyer</span>
+          <span class="role-address mono">${escapeHtml(buyer)}</span>
+        </div>
+        <div class="role-row">
+          <span class="role-label">Seller</span>
+          <span class="role-address mono">${escapeHtml(seller)}</span>
+        </div>
+        <div class="role-row">
+          <span class="role-label">Arbitrator</span>
+          <span class="role-address mono">${escapeHtml(arbitrator)}</span>
+        </div>
+      </div>
+      <div class="role-panel-footer">
+        Switch your MetaMask account to the role you want to act as, then reload escrows.
+      </div>
+    </div>
+  `;
 }
 
 function generateActionButtons(address, isFunded, isReleased, shippingStatus, buyer, seller, arbitrator) {
@@ -276,11 +394,7 @@ function generateActionButtons(address, isFunded, isReleased, shippingStatus, bu
   }
 
   if (isFunded && !isReleased && isBuyer && shippingStatus === 1) {
-    buttons.push(`<button class="btn accent" onclick="markAsDelivered('${address}')">Confirm Delivery</button>`);
-  }
-
-  if (isFunded && !isReleased && isBuyer && shippingStatus === 1) {
-    buttons.push(`<button class="btn primary" onclick="releaseFunds('${address}')">Release Payment</button>`);
+    buttons.push(`<button class="btn accent" onclick="markAsDelivered('${address}')">Confirm Delivery (Auto-Release)</button>`);
   }
 
   if (isFunded && !isReleased && isArbitrator) {

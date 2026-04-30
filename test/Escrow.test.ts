@@ -9,8 +9,11 @@ describe("Escrow", function () {
 
     const Escrow = await ethers.getContractFactory("Escrow", buyer);
     const escrow = (await Escrow.deploy(
+      buyer.address,
       seller.address,
       arbitrator.address,
+      "Test Item",
+      "ORDER-1",
     )) as any;
 
     await escrow.connect(buyer).deposit({ value: ethers.parseEther("1") });
@@ -32,7 +35,12 @@ describe("EscrowFactory", function () {
     );
     const factory = (await EscrowFactory.deploy()) as any;
 
-    const tx = await factory.createEscrow(seller.address, arbitrator.address);
+    const tx = await factory.createEscrow(
+      seller.address,
+      arbitrator.address,
+      "Factory Item",
+      "ORDER-2",
+    );
     const receipt = await tx.wait();
 
     const parsedLogs = receipt.logs
